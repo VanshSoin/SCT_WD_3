@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tic-Tac-Toe: Player vs Player or Computer</title>
+  <style>
+    body {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; height: 100vh; margin: 0;
+      background: linear-gradient(135deg, #282c34, #3c3f41);
+      font-family: 'Segoe UI', Tahoma, sans-serif; color: #fafafa;
+    }
+    h1 { margin-bottom: 0.5rem; }
+    .mode-select {
+      margin-bottom: 1rem;
+    }
+    .mode-select button {
+      margin: 0 0.5rem; padding: 0.5rem 1rem;
+      background: #61dafb; border: none; border-radius: 4px;
+      cursor: pointer; font-size: 1rem;
+      transition: background 0.2s;
+    }
+    .mode-select button.active,
+    .mode-select button:hover {
+      background: #21a1f1;
+    }
+    #board {
+      display: grid; grid-template: repeat(3, 100px) / repeat(3, 100px);
+      gap: 5px; margin-bottom: 1rem;
+    }
+    .cell {
+      background: #fff; color: #282c34; font-size: 2.5rem;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; user-select: none;
+      border-radius: 4px; transition: background 0.15s;
+    }
+    .cell:hover { background: #f0f0f0; }
+    #message { margin-bottom: 1rem; font-size: 1.1rem; }
+    #reset {
+      padding: 0.5rem 1rem; background: #e06c75; border: none;
+      border-radius: 4px; cursor: pointer; color: #fff;
+      transition: background 0.2s;
+    }
+    #reset:hover { background: #be5046; }
+  </style>
+</head>
+<body>
+  <h1>Tic-Tac-Toe</h1>
+  <div class="mode-select">
+    <button id="pvpBtn" class="active">Player vs Player</button>
+    <button id="pvcBtn">Player vs Computer</button>
+  </div>
+  <div id="message">Current turn: X</div>
+  <div id="board"></div>
+  <button id="reset">Reset Game</button>
+
+  <script>
+    const boardEl = document.getElementById('board');
+    const messageEl = document.getElementById('message');
+    const resetBtn = document.getElementById('reset');
+    const pvpBtn = document.getElementById('pvpBtn');
+    const pvcBtn = document.getElementById('pvcBtn');
+
+    let board, currentPlayer, gameOver, vsComputer;
+
+    // Winning combinations
+    const wins = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function initGame() {
+      board = Array(9).fill('');
+      currentPlayer = 'X';
+      gameOver = false;
+      renderBoard();
+      updateMessage();
+    }
+
+    function renderBoard() {
+      boardEl.innerHTML = '';
+      board.forEach((cell, idx) => {
+        const div = document.createElement('div');
+        div.className = 'cell';
+        div.textContent = cell;
+        div.addEventListener('click', () => onCellClick(idx));
+        boardEl.appendChild(div);
+      });
+    }
+
+    function onCellClick(idx) {
+      if (gameOver || board[idx]) return;
+      makeMove(idx, currentPlayer);
+      if (!gameOver && vsComputer && currentPlayer === 'O') {
+        // delay for UX
+        setTimeout(computerMove, 300);
+      }
+    }
+
+    function makeMove(idx, player) {
+      board[idx] = player;
+      renderBoard();
+      if (checkWin(player)) {
+        gameOver = true;
+        messageEl.textContent = `${player} wins!`;
+      } else if (board.every(c => c)) {
+        gameOver = true;
+        messageEl.textContent = `It's a draw!`;
+      } else {
+        currentPlayer = player === 'X' ? 'O' : 'X';
+        updateMessage();
+      }
+    }
+
+    function checkWin(player) {
+      return wins.some(combo => 
+        combo.every(i => board[i] === player)
+      );
+    }
+
+    function computerMove() {
+      // Simple AI: choose a random empty cell
+      const empty = board.map((c,i) => c ? null : i).filter(i => i !== null);
+      const choice = empty[Math.floor(Math.random() * empty.length)];
+      makeMove(choice, currentPlayer);
+    }
+
+    function updateMessage() {
+      messageEl.textContent = `Current turn: ${currentPlayer}`;
+    }
+
+    // Mode buttons
+    pvpBtn.addEventListener('click', () => {
+      vsComputer = false;
+      pvpBtn.classList.add('active');
+      pvcBtn.classList.remove('active');
+      initGame();
+    });
+    pvcBtn.addEventListener('click', () => {
+      vsComputer = true;
+      pvpBtn.classList.remove('active');
+      pvcBtn.classList.add('active');
+      initGame();
+    });
+
+    resetBtn.addEventListener('click', initGame);
+
+    // Initialize default mode
+    vsComputer = false;
+    initGame();
+  </script>
+</body>
+</html>
